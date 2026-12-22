@@ -1,3 +1,6 @@
+import {scenery} from './scenery.js'
+export const projection = new DOMMatrix([.88,.32,-.48,.65,0,0])
+export const isoBounds = [-354,-42,1670,977]
 // Coordinates follow the old plan. Vertical spacing leaves room for labels.
 const Y = y => y * 1.28
 export const bounds = [-23, -152, 1458, 827]
@@ -25,46 +28,74 @@ export function draw(svg, plots) {
   for (const [x,w] of [[894,113],[1033,92],[1151,91],[1268,86],[1378,42]]) {
     blocks.push(`M${x} 184h${w}V362H${x}Z`,`M${x} 402h${w}V496H${x}Z`)
   }
-  let trees = ''
-  function tree(x,y,r) {
-    const color = ['#85bc8a','#9acb91','#6fae83','#b1d798'][Math.floor(random()*4)]
-    trees += `<g transform="translate(${x} ${Y(y)}) scale(${r})"><circle cx=".27" cy=".42" r="1" fill="#377856" opacity=".14"/><circle r="1" fill="${color}"/><circle cx="-.24" cy="-.23" r=".65" fill="white" opacity=".15"/></g>`
+
+  const objects = []
+  const inverse = projection.inverse().toString()
+  function tree(x,y,r){
+    const type=random()<.39?'fir':'tree'
+    const color=['#89c34f','#a4cd4b','#63b973','#b8d450'][Math.floor(random()*4)]
+    objects.push({x,y:Y(y),markup:`<use href="#${type}" color="${color}" transform="scale(${r})"/>`})
   }
-  for (const [cx,cy,w,h] of [[55,40,47,30],[242,-22,112,36],[477,7,80,29],[544,139,36,83],[664,221,93,25],[813,79,64,41],[945,123,64,21],[142,534,164,24],[579,520,85,19],[1327,16,54,91],[736,-75,113,22],[1299,528,115,22]]) {
-    for(let i=0;i<48;i++){
-      const a=random()*6.283, d=Math.sqrt(random())
-      tree(cx+w*d*Math.cos(a),cy+h*d*Math.sin(a),3+random()*9)
+  for(const [x,y,w,h] of [[-42,54,88,77],[173,-12,112,42],[470,-29,99,52],[562,120,40,101],[685,205,100,35],[782,62,123,65],[951,64,42,63],[125,557,163,38],[583,558,177,41],[1311,0,44,138],[710,-75,123,36],[1210,580,245,56],[-80,382,49,149],[1502,297,37,237],[377,544,61,35]]){
+    for(let i=0;i<65;i++){
+      const a=random()*Math.PI*2,d=Math.sqrt(random())
+      tree(x+w*d*Math.cos(a),y+h*d*Math.sin(a),.55+random()*1.1)
     }
   }
-  for(const p of plots) {
-    if(random()<.55) tree(p.x+(random()<.5?-10:10),p.y+6,2+random()*2)
+  for(let x=14;x<1385;x+=19){
+    if([54,105,179,265,349,426,880,1020,1138,1255,1366].every(v=>Math.abs(v-x)>10))
+      tree(x, x<245?405:x<403?405-(x-245)*.095:390,.42+random()*.31)
   }
-  svg.innerHTML = `
-  <defs>
-    <pattern id="grass" width="39" height="33" patternUnits="userSpaceOnUse"><path d="M4 7l2 2 1-4M26 28l1 2 2-3" fill="none" stroke="#87b79a" opacity=".2"/></pattern>
-    <g id="house"><rect x="-7" y="1" width="16" height="11" rx="2" fill="#466f59" opacity=".22"/>
-    <rect x="-7" y="-1" width="14" height="11" rx="1.6" fill="#fffaed"/><path d="M-8 4L-5 -3H5L8 4Z" fill="currentColor"/><path d="M-8 4H8L5 8H-5Z" fill="currentColor"/><path d="M-8 4H8L5 8H-5Z" opacity=".17"/></g>
+  const yards=[]
+  for(const p of plots){
+    const {x,y}=p
+    const tint=['#c9e496','#d8eaa3','#badd94','#cde694'][Math.floor(random()*4)]
+    yards.push(`<g data-yard="${p.id}" transform="translate(${x} ${Y(y)})"><rect data-id="${p.id}" class="lot" x="-10.8" y="-13" width="21.6" height="27" rx="1.4" fill="${tint}"/>
+      <path d="M-10 13v-25h20" stroke="#7eb768" stroke-width="1.2" fill="none"/>
+      <path d="M-9 13v-24h19" stroke="#f0f5b3" stroke-width=".7" fill="none"/>
+      <path d="M0 2v12" stroke="#fff4d6" stroke-width="3.8"/>
+      <path d="M-9 12h6M3 12h7" stroke="#87bd60" stroke-width="2"/></g>`)
+    tree(x+(random()<.5?-8:8),y-2,.41+random()*.28)
+    if(random()<.56)tree(x+8,y+8,.32)
+    const roof=['#ee8450','#df6945','#f4a350','#57879a','#487282','#cd6045'][Math.floor(random()*6)]
+    objects.push({x,y:Y(y),markup:`<use href="#${p.number%3===0?"cottage":"villa"}" color="${roof}" data-id="${p.id}" class="building"/>`})
+  }
+  objects.sort((a,b)=>(a.y-b.y)*.65+(a.x-b.x)*.32)
+  const ground=blocks.join(' ')
+  svg.innerHTML=`
+  <defs>${scenery}
+    <path id="streets" d="${roads}"/>
+    <path id="districts" d="${ground}"/>
   </defs>
-  <rect x="-3000" y="-3000" width="7500" height="7000" fill="url(#grass)"/>
-  <g transform="scale(1 1.28)" stroke-linejoin="round" stroke-linecap="round">
-    <path d="${blocks.join(' ')}" fill="#d6eac0" stroke="#bddab0" stroke-width="2"/>
-    <path d="${roads}" fill="none" stroke="#c5d5c0" stroke-width="13"/>
-    <path d="${roads}" fill="none" stroke="#fffdf4" stroke-width="10"/>
-    <path d="M-40 396H245L403 381H1400 M880 533V166H1020" fill="none" stroke="#dedfcd" stroke-width="1.5" stroke-dasharray="7 6"/>
-  </g>${trees}
-  <g fill="#507762" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2">
-    <text x="336" y="44">1 ОЧЕРЕДЬ</text><text x="723" y="382">2 ОЧЕРЕДЬ</text>
-    <text x="944" y="103">5 ОЧЕРЕДЬ</text><text x="1326" y="199">6 ОЧЕРЕДЬ</text>
+  <g id="world">
+  <g class="land" pointer-events="none">
+    <rect x="-3800" y="-3800" width="9000" height="9000" fill="url(#grass)"/>
+    <g transform="scale(1 1.28)" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#districts" fill="url(#field)" stroke="#8ec573" stroke-width="3"/>
+      <use href="#streets" stroke="#85ae72" stroke-width="16" fill="none"/>
+      <use href="#streets" stroke="#fff2d9" stroke-width="15" fill="none"/>
+      <use href="#streets" stroke="#a1aaa7" stroke-width="10" fill="none"/>
+      <path d="M-40 396H245L403 381H1400 M880 533V166H1020" fill="none" stroke="#fffdf0" stroke-width="1.1" stroke-dasharray="7 6"/>
+    </g>
+    ${yards.join('')}
+    <g fill="#497654" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2">
+      <text x="336" y="44">1 ЧЕРГА</text><text x="723" y="382">2 ЧЕРГА</text>
+      <text x="944" y="176">5 ЧЕРГА</text><text x="1326" y="199">6 ЧЕРГА</text>
+    </g>
   </g>
-  <g transform="translate(679 134) rotate(45)" fill="#638675" text-anchor="middle">
-    <circle r="41" fill="none" stroke="#88af95" stroke-width="1.5"/>
-    <path d="M0 -36L10 0H-10Z"/><path d="M0 36L10 0H-10Z" fill="white"/>
-    <g font-size="14" font-weight="700">${['С','В','Ю','З'].map((s,i)=>`<text transform="rotate(${90*i}) translate(0 -55) rotate(${-90*i-45})" y="5">${s}</text>`).join('')}</g>
+  <g class="models" transform="${inverse}">
+    ${objects.map(o=>{
+      const pt=projection.transformPoint(o)
+      return `<g transform="translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})">${o.markup}</g>`
+    }).join('')}
   </g>
-  ${plots.map(p => `<g data-id="${p.id}" class="plot" transform="translate(${p.x} ${Y(p.y)})" color="${['#638887','#789796','#b58666','#73908a'][Math.floor(random()*4)]}">
-    <title>Участок № ${p.number} · ${p.area}</title>
-    <rect x="-11" y="-17" width="22" height="32" fill="transparent"/>
-    <circle class="halo" cy="-3" r="12"/><use href="#house"/><rect class="tag" x="-10.9" y="-15.5" width="21.8" height="14" rx="4"/>
-    <text y="-5" text-anchor="middle">${p.number}</text></g>`).join('')}`
+  ${plots.map(p=>`<g data-id="${p.id}" class="plot" transform="translate(${p.x} ${Y(p.y)})">
+    <title>Ділянка № ${p.number} · ${p.area}</title>
+    <g class="badge"><path class="pointer" d="M-2 3L0 6L2 3Z"/>
+    <rect class="shade" x="-8" y="-4" width="16" height="10" rx="3.4" fill="#284930" opacity=".22"/><rect class="tag" x="-8" y="-5" width="16" height="10" rx="3.4"/>
+    <text y="2.35" text-anchor="middle">${p.number}</text></g></g>`).join('')}
+  </g>`
+  document.getElementById('overview').innerHTML=`
+    <g transform="scale(1 1.28)"><use href="#districts" fill="#7eb491"/><use href="#streets" stroke="white" stroke-width="10" fill="none"/></g>
+    <polygon id="frame" fill="#ffffff45" stroke="#15584b" stroke-width="17"/>`
 }
-

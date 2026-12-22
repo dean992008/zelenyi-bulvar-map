@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ru">
+<html lang="uk">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Зелёный бульвар</title>
-<link rel="stylesheet" href="style.css">
+<title>Зелений бульвар</title>
+<link rel="stylesheet" href="style.css?v=mvp">
 <header>
- <div class="brand"><svg width="42" height="42" viewBox="0 0 42 42"><rect width="42" height="42" rx="13" fill="#12624e"/><path fill="#bfe891" d="M6 30V18l9-7 9 7v12z"/><path fill="white" d="M17 30V17l9-7 9 7v13h-7v-8h-5v8z"/></svg><div>Зелёный бульвар<small id="count"></small></div></div>
- <form id="search"><svg><use href="icons.svg#search"/></svg><input id="query" autocomplete="off" type="search" aria-label="Номер участка" placeholder="Найти участок по номеру" inputmode="numeric"><button aria-label="Найти">→</button><div id="results" hidden></div></form>
- <nav><button id="layers"><svg><use href="icons.svg#layers"/></svg>Слои</button><button id="contacts" title="Справочник" aria-label="Справочник"><svg><use href="icons.svg#book"/></svg></button><button id="print" title="Печать" aria-label="Печать"><svg><use href="icons.svg#print"/></svg></button></nav>
+ <div class="brand"><a href="https://evrodim.com/zelenyi-bulvar-6-cherha" target="_blank" rel="noopener noreferrer"><img src="evrodim.svg" width="124" height="22" alt="Evrodim"></a><div>Зелений бульвар<small id="count"></small></div></div>
+ <form id="search"><svg><use href="icons.svg#search"/></svg><input id="query" autocomplete="off" type="search" aria-label="Номер ділянки" placeholder="Пошук за номером ділянки" inputmode="numeric"><button aria-label="Знайти"><svg><use href="icons.svg#arrow"/></svg></button><div id="results" hidden></div></form>
+ <nav><button id="layers"><svg><use href="icons.svg#layers"/></svg>Шари</button><button id="contacts" title="Довідник" aria-label="Довідник"><svg><use href="icons.svg#book"/></svg></button><button id="print" title="Друк" aria-label="Друк"><svg><use href="icons.svg#print"/></svg></button></nav>
 </header>
 <main>
 <div id="viewport"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
-<div id="switch"><span>Карта участков</span><button id="activeLayer"></button></div>
-<div id="tools"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button><button id="fit" title="Вся карта" aria-label="Вся карта"><svg><use href="icons.svg#fit"/></svg></button></div>
-<aside hidden><button id="close" aria-label="Закрыть">×</button><div id="content"></div></aside>
-<div id="legend"></div><div id="notice" role="status" hidden></div>
+<div id="modes"><button id="flat" aria-pressed="false"><svg><use href="icons.svg#plan"/></svg>План</button><button id="volume" aria-pressed="true"><svg><use href="icons.svg#cube"/></svg>Об’єм</button></div>
+<div id="switch"><button id="activeLayer"></button></div>
+<div id="tools"><button id="plus" aria-label="Наблизити">+</button><button id="minus" aria-label="Віддалити">−</button><button id="fit" title="Уся карта" aria-label="Уся карта"><svg><use href="icons.svg#fit"/></svg></button></div>
+<aside hidden><button id="close" aria-label="Закрити">×</button><div id="content"></div></aside>
+<svg id="overview" viewBox="-40 -155 1500 865" aria-label="Мінікарта"></svg><div id="legend"></div><div id="notice" role="status" hidden></div>
 </main>
-<script type="module" src="app.js"></script></html>
-
+<script type="module" src="app.js?v=mvp"></script></html>
