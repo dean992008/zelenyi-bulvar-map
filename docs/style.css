@@ -160,3 +160,28 @@ aside.editing{width:94%}
   .brand{font-size:14px}
   nav #layers{font-size:0;gap:0}
 }
+#content .contact-editor{display:grid;width:100%;padding:0;background:none;border:none;gap:10px}
+.contact-editor label{display:grid;gap:4px;font-size:14px}
+.contact-editor input{font-size:16px}
+.contact-editor [role=alert]{color:#9f3816}
+.contact-editor [role=alert]:empty{display:none}
+#content button:disabled{opacity:.65;cursor:wait}
+#contacts.connected{border-color:#24785c;background:#e0f3e6}
+#content .directory{display:grid;gap:6px}
+#content .directory button{display:block;white-space:pre-line;overflow-wrap:anywhere;font-size:14px;padding:8px 10px}
+.contact-editor .consent{display:flex;align-items:flex-start;gap:9px}
+.consent input{flex:none;width:18px;height:18px;accent-color:#12624e}
+#content textarea{resize:vertical;min-height:85px;font-size:14px}
+#content a{color:var(--green);font-weight:600}
+#content .contact-editor{order:0}
+#switch{max-width:calc(100% - 28px)}
+.place{cursor:pointer}
+.miniature{display:none}
+.place-name{font:700 7px Arial;fill:white}
+.place-name rect{fill:#165e4c;stroke:#fffdf0;stroke-width:.8}
+@media screen{
+  .volume .place{transform:var(--inverse)}
+  .volume .miniature{display:inline}
+  .volume .place-name{transform:translateY(var(--offset))}
+  .place:hover rect{fill:#b75027}
+}

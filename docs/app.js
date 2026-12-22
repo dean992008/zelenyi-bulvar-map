@@ -1,30 +1,41 @@
-import {draw,bounds,projection,isoBounds} from './map.js?v=mvp'
+import {proposals} from './proposals.js'
+import {phaseFor} from './changes.mjs'
+import {places} from './landmarks.js'
+import {draw,bounds,projection,isoBounds} from './map.js?v=community'
 const $ = id => document.getElementById(id)
 const svg = $('map'), panel = document.querySelector('aside')
-const [plots,defaults] = await Promise.all(['plan','layers'].map(async name => (await fetch(name+'.json')).json()))
+const [plots,defaults,contacts] = await Promise.all(['plan','layers','contacts'].map(async name => (await fetch(name+'.json',{cache:'no-cache'})).json()))
 for (const p of plots) {
   p.id = p.map+':'+p.number
-  p.area = p.map==='ext'?'Нові ділянки':p.map+' черга'
+  // Keep the original map key stable for saved layers and local contacts.
+  const phase = phaseFor(p)
+  p.area = phase === 'ext' ? 'Нові ділянки' : phase + ' черга'
 }
 const lookup = new Map(plots.map(p=>[p.id,p]))
 const key = 'zb-map-layers-v1'
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem(key)) || {} } catch {}
-let layers = new Map([...defaults.map(l=>[l.name,l.plots]),...Object.entries(saved)])
+const layers = new Map(Object.entries(saved))
+const baseKey=key+'-bases'
+let bases=new Map()
+try { bases=new Map(Object.entries(JSON.parse(localStorage.getItem(baseKey))||{})) } catch {}
+const publicLayers=new Map(defaults.map(l=>[l.name,l.plots]))
+let shared=false
+const activePlots=()=> (shared?publicLayers:layers).get(active)||[]
 let active = null, selected = null, owners = new Map(), editing = false
 $('count').textContent = plots.length+' ділянки'
 draw(svg,plots)
 const markers = new Map([...svg.querySelectorAll('.plot')].map(g=>[g.dataset.id,g]))
 const yards = new Map([...svg.querySelectorAll('[data-yard]')].map(g=>[g.dataset.yard,g]))
 function update(){
-  const list = layers.get(active)||[]
+  const list = activePlots()
   for(const [id,g] of markers) {
     g.classList.toggle('marked',list.includes(id))
     g.classList.toggle('selected',id===selected)
     yards.get(id).classList.toggle('highlight',id===selected)
     yards.get(id).classList.toggle('included',list.includes(id))
   }
-  $('activeLayer').textContent = active ? active+' · '+list.length : ''
+  $('activeLayer').textContent = active ? (shared?'Спільний · ':'Чернетка · ')+active+' · '+list.length : ''
   $('legend').innerHTML = '<i></i>Ділянка'+(active?'<i class="sample"></i>У шарі':'')+'<i class="orange"></i>Вибрано'
 }
 update()
@@ -101,13 +112,14 @@ svg.onwheel=e=>{
   changeZoom(Math.exp(-e.deltaY*.0017),e.clientX-r.width/2,e.clientY-r.top-r.height/2)
 }
 const pointers=new Map()
-let moved=false, hit
+let moved=false, hit, placeHit
 const distance=([a,b])=>Math.hypot(a.x-b.x,a.y-b.y)
 svg.onpointerdown=e=>{
   if(e.button!==0)return
   pointers.set(e.pointerId,e)
   moved=pointers.size>1
   hit=e.target.closest('[data-id]')?.dataset.id
+  placeHit=e.target.closest('[data-place]')?.dataset.place
   svg.setPointerCapture(e.pointerId)
   $('results').hidden=true
 }
@@ -130,7 +142,8 @@ svg.onpointermove=e=>{
 svg.onpointercancel=e=>pointers.delete(e.pointerId)
 svg.onpointerup=e=>{
   if(!pointers.delete(e.pointerId)||moved)return
-  if(hit)choose(lookup.get(hit))
+  if(placeHit)visit(places.find(p=>p.id===placeHit))
+  else if(hit)choose(lookup.get(hit))
   else if(!editing)closePanel()
 }
 function element(tag,text,parent=$('content')){
@@ -165,6 +178,7 @@ function openPanel(title){
   $('results').hidden=true
   panel.hidden=false
   $('content').replaceChildren()
+  panel.scrollTop=0
   element('h2',title)
 }
 $('close').onclick=closePanel
@@ -187,19 +201,44 @@ function choose(p,search=false){
   openPanel('Ділянка № '+p.number)
   selected=p.id
   element('small',p.area)
+  const publicRecord=requests.find(p)
+  if(publicRecord){
+    element('small','Відкритий довідник')
+    for(const key of ['owner','phone','address'])if(publicRecord[key])element('div',publicRecord[key])
+  }
+  button(publicRecord?'Запропонувати зміну контакту':'Додати контакт',()=>requests.contact(p))
   const record=owners.get(p.id)
+  if(record)element('small','Приватний файл')
   if(record)for(const field of ['address','owner','phone'])if(record[field])element('div',record[field])
-  if(active)button((layers.get(active).includes(p.id)?'Вилучити з шару':'Додати до шару')+' «'+active+'»',()=>{toggle(p.id);choose(p)})
+  if(active&&shared)button('Запропонувати зміну шару',()=>draft(active))
+  else if(active)button((layers.get(active).includes(p.id)?'Вилучити з шару':'Додати до шару')+' «'+active+'»',()=>{toggle(p.id);choose(p)})
   else button('Додати до шару',()=>showLayers(p))
   button('Збільшити',()=>focusPlot(p),'primary')
   update()
   if(search || innerWidth<=760 || markers.get(p.id).getBoundingClientRect().right>panel.getBoundingClientRect().left)focusPlot(p)
 }
+function visit(place){
+  if(!editing)closePanel()
+  const pair=place.id!=='gate' && svg.clientWidth>=760
+  const targetScale=pair?Math.min(4.5,svg.clientHeight/194,svg.clientWidth/222):Math.min(5,svg.clientWidth/106)
+  zoom=Math.max(1,Math.min(24,targetScale*zoom/scale))
+  ;({x:cx,y:cy}=pair?project(717,390*1.28):project(place.x,place.y*1.28))
+  render()
+}
 function search(submit){
   const box=$('results'), q=$('query').value.replace(/^№/,'').trim()
   box.replaceChildren()
-  box.hidden=!q
-  if(!q)return
+  box.hidden=false
+  const found=places.filter(p=>(p.name+' '+p.keywords).toLowerCase().includes(q.toLowerCase()))
+  function selectPlace(place){
+    $('query').value=''
+    $('query').blur()
+    box.hidden=true
+    visit(place)
+  }
+  if(submit&&found.length===1)return selectPlace(found[0])
+  for(const place of found)button(place.name,()=>selectPlace(place),'',box)
+  if(!q||found.length)return
   const matches=plots.filter(p=>String(p.number).startsWith(q)).sort((a,b)=>a.number-b.number)
   const exact=matches.filter(p=>String(p.number)===q)
   function pick(p){
@@ -209,18 +248,22 @@ function search(submit){
     choose(p,true)
   }
   if(submit&&exact.length===1)return pick(exact[0])
-  if(!matches.length)element('p','Ділянку не знайдено',box)
+  if(!matches.length)element('p','Нічого не знайдено',box)
   for(const p of matches.slice(0,12))button('№ '+p.number+' · '+p.area,()=>pick(p),'',box)
 }
 $('query').oninput=()=>search(false)
 $('query').onfocus=()=>search(false)
 $('search').onsubmit=e=>{e.preventDefault();search(true)}
 function persist(){
-  try {localStorage.setItem(key,JSON.stringify(Object.fromEntries(layers)))}
+  try {
+    localStorage.setItem(key,JSON.stringify(Object.fromEntries(layers)))
+    localStorage.setItem(baseKey,JSON.stringify(Object.fromEntries(bases)))
+  }
   catch{notify('Не вдалося зберегти зміни. Завантажте шар у форматі JSON.')}
   update()
 }
 function toggle(id){
+  if(shared)return
   const ids=layers.get(active)
   if(ids.includes(id))ids.splice(ids.indexOf(id),1)
   else ids.push(id)
@@ -228,7 +271,7 @@ function toggle(id){
   if(editing)$('total').textContent='Позначено будинків — '+ids.length
 }
 function download(){
-  const file=new Blob([JSON.stringify({name:active,plots:layers.get(active)},null,2)],{type:'application/json'})
+  const file=new Blob([JSON.stringify({name:active,plots:activePlots()},null,2)],{type:'application/json'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(file)
   a.download=active+'.json'
@@ -247,30 +290,78 @@ function importFile(label,callback){
     input.click()
   })
 }
+function draft(name,plot){
+  if(!layers.has(name)){
+    const source=publicLayers.get(name)
+    layers.set(name,[...source])
+    bases.set(name,[...source])
+    persist()
+  }
+  active=name
+  shared=false
+  if(plot&&!activePlots().includes(plot.id))toggle(plot.id)
+  edit()
+}
 function edit(){
   openPanel(active)
+  if(shared){
+    element('p','Спільний шар. Позначено будинків — '+activePlots().length)
+    button(layers.has(active)?'Відкрити чернетку':'Створити чернетку змін',()=>draft(active),'primary')
+    button('Друк',()=>window.print())
+    button('Завантажити JSON',download)
+    button('Приховати шар',()=>{active=null;shared=false;closePanel()})
+    return
+  }
   editing=true
   panel.classList.add('editing')
   element('p','Натисніть на будинок, щоб позначити його або зняти позначку. Шар зберігається в цьому браузері.')
   element('small','Позначено будинків — '+layers.get(active).length).id='total'
-  button('Готово',closePanel,'primary')
+  button('Запропонувати зміни',()=>{
+    const old=bases.get(active)||[]
+    const ids=activePlots()
+    try{
+      requests.preview({type:'layer',name:active,add:ids.filter(id=>!old.includes(id)),remove:old.filter(id=>!ids.includes(id))})
+    }catch(error){ notify(error.message) }
+  },'primary')
+  button('Готово',closePanel)
+  button('Видалити чернетку',()=>{
+    if(!confirm('Видалити локальну чернетку «'+active+'»?'))return
+    layers.delete(active)
+    bases.delete(active)
+    active=null
+    persist()
+    showLayers()
+  })
   button('JSON ↓',download).title='Завантажити шар'
   button('Друк',()=>window.print())
 }
 function showLayers(plot){
   openPanel(plot?'Додати ділянку № '+plot.number+' до шару':'Шари карти')
   function activate(name){
+    shared=false
     active=name
     if(plot&&!layers.get(name).includes(plot.id))toggle(plot.id)
     edit()
   }
-  if(active&&!plot)button('Приховати шар',()=>{active=null;closePanel()})
-  for(const [name,ids] of layers)button(name+' · '+ids.length,()=>activate(name),active===name?'on':'')
+  if(active&&!plot)button('Приховати шар',()=>{active=null;shared=false;closePanel()})
+  if(plot){
+    for(const name of publicLayers.keys())if(!layers.has(name))button('Чернетка · '+name,()=>draft(name,plot))
+  }else{
+    element('small','Спільні шари · для всіх')
+    for(const [name,ids] of publicLayers)button(name+' · '+ids.length,()=>{
+      active=name
+      shared=true
+      closePanel()
+    },shared&&active===name?'on':'')
+    button('Заявка через ChatGPT',requests.assistant)
+  }
+  element('small','Мої чернетки · лише на цьому пристрої')
+  for(const [name,ids] of layers)button(name+' · '+ids.length,()=>activate(name),!shared&&active===name?'on':'')
   const field=element('input','')
   field.placeholder='Назва нового шару'
   field.maxLength=45
   function create(name,ids){
-    if(!name||layers.has(name))return notify('Введіть унікальну назву шару')
+    if(!name||layers.has(name)||publicLayers.has(name))return notify('Введіть унікальну назву шару')
     layers.set(name,ids)
     persist()
     activate(name)
@@ -279,14 +370,26 @@ function showLayers(plot){
   importFile('Відкрити шар із файлу JSON',data=>{
     if(!data.name?.trim()||!Array.isArray(data.plots)||data.plots.some(id=>!lookup.has(id)))throw Error()
     let name=data.name.trim(),i=1
-    while(layers.has(name))name=data.name+' ('+(++i)+')'
+    while(layers.has(name)||publicLayers.has(name))name=data.name+' ('+(++i)+')'
     create(name,[...new Set(data.plots)])
   })
 }
+const requests=proposals({plan:plots,contacts,layers:defaults,element,button,openPanel,choose,notify})
 $('layers').onclick=()=>showLayers()
 $('activeLayer').onclick=edit
 $('contacts').onclick=()=>{
   openPanel('Довідник')
+  element('small','Відкриті контакти · '+contacts.length)
+  element('p','Оберіть ділянку на карті, щоб додати контакт або запропонувати виправлення.')
+  button('Знайти ділянку',()=>{closePanel();$('query').focus()})
+  button('Заявка через ChatGPT',requests.assistant)
+  const directory=element('div','')
+  directory.className='directory'
+  for(const c of contacts){
+    const p=lookup.get(c.plot)
+    if(p)button('№ '+p.number+' · '+p.area+'\n'+[c.owner,c.phone,c.address].filter(Boolean).join(' · '),()=>choose(p,true),'',directory)
+  }
+  element('small','Приватний довідник')
   element('p','Відкрийте файл owners.json на пристрої. Контакти будуть доступні в картках ділянок до перезавантаження сторінки. Вони не передаються на сервер і не друкуються.')
   element('small','Записів — '+owners.size)
   importFile('Вибрати файл JSON',rows=>{

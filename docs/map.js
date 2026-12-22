@@ -1,4 +1,5 @@
 import {scenery} from './scenery.js'
+import {landmarks} from './landmarks.js'
 export const projection = new DOMMatrix([.88,.32,-.48,.65,0,0])
 export const isoBounds = [-354,-42,1670,977]
 // Coordinates follow the old plan. Vertical spacing leaves room for labels.
@@ -34,6 +35,8 @@ export function draw(svg, plots) {
   function tree(x,y,r){
     const type=random()<.39?'fir':'tree'
     const color=['#89c34f','#a4cd4b','#63b973','#b8d450'][Math.floor(random()*4)]
+    // Leave the gate and its approach clear of decorative trees.
+    if((y===405 && x===14)||(x<0 && Math.abs(y-396)<18))return
     objects.push({x,y:Y(y),markup:`<use href="#${type}" color="${color}" transform="scale(${r})"/>`})
   }
   for(const [x,y,w,h] of [[-42,54,88,77],[173,-12,112,42],[470,-29,99,52],[562,120,40,101],[685,205,100,35],[782,62,123,65],[951,64,42,63],[125,557,163,38],[583,558,177,41],[1311,0,44,138],[710,-75,123,36],[1210,580,245,56],[-80,382,49,149],[1502,297,37,237],[377,544,61,35]]){
@@ -79,7 +82,8 @@ export function draw(svg, plots) {
     </g>
     ${yards.join('')}
     <g fill="#497654" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2">
-      <text x="336" y="44">1 ЧЕРГА</text><text x="723" y="382">2 ЧЕРГА</text>
+      <text x="300" y="44">1 ЧЕРГА</text>
+      <text x="585" y="382">3 ЧЕРГА</text><text x="761" y="382">4 ЧЕРГА</text>
       <text x="944" y="176">5 ЧЕРГА</text><text x="1326" y="199">6 ЧЕРГА</text>
     </g>
   </g>
@@ -89,6 +93,7 @@ export function draw(svg, plots) {
       return `<g transform="translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})">${o.markup}</g>`
     }).join('')}
   </g>
+  ${landmarks()}
   ${plots.map(p=>`<g data-id="${p.id}" class="plot" transform="translate(${p.x} ${Y(p.y)})">
     <title>Ділянка № ${p.number} · ${p.area}</title>
     <g class="badge"><path class="pointer" d="M-2 3L0 6L2 3Z"/>
