@@ -29,6 +29,7 @@ const markers = new Map([...svg.querySelectorAll('.plot')].map(g=>[g.dataset.id,
 const yards = new Map([...svg.querySelectorAll('[data-yard]')].map(g=>[g.dataset.yard,g]))
 function update(){
   const list = activePlots()
+  svg.classList.toggle('has-layer', active !== null)
   for(const [id,g] of markers) {
     g.classList.toggle('marked',list.includes(id))
     g.classList.toggle('selected',id===selected)

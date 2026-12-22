@@ -70,7 +70,7 @@ nav,form,aside,#tools,#notice,#switch:before,#switch span{display:none!important
 #switch{position:absolute;top:0;right:5mm;left:auto}
 #activeLayer{font-size:16px}
 #viewport{height:157mm}
-main{background:white}
+main{background:white;overflow:visible}
 .tag{stroke:#84998b}
 .marked .tag{stroke:black;stroke-width:2}
 }
@@ -144,6 +144,7 @@ aside.editing{width:94%}
   #activeLayer{max-width:260px;overflow-wrap:anywhere}
 }
 @media print{
+  #map.has-layer .plot:not(.marked){display:none}
   .included .lot{fill:#b88fae;stroke:black}
   .marked .tag{stroke-width:1}
 }
