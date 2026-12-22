@@ -56,7 +56,7 @@ function render(){
   $('overview').style.visibility=zoom===1?'hidden':'visible'
   scale = Math.min(w/box[2],h/box[3])*zoom
   const center=unproject(cx,cy)
-  ;({x:cx,y:cy}=project(Math.max(-10,Math.min(1420,center.x)),Math.max(-120,Math.min(650,center.y))))
+  ;({x:cx,y:cy}=project(Math.max(bounds[0],Math.min(1420,center.x)),Math.max(-120,Math.min(650,center.y))))
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
   $('frame').setAttribute('points',corners.map(([i,j])=>{
     const p=unproject(cx+i*w/scale/2,cy+j*h/scale/2)

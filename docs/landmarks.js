@@ -1,6 +1,6 @@
 // Coordinates use the same plan grid as the plots. Keep these out of residential layers.
 export const places = [
-  {id:'gate', x:14, y:396, name:'КПП', keywords:'в’їзд вхід охорона', width:24, offset:-31},
+  {id:'gate', x:-160, y:396, name:'КПП', keywords:'в’їзд вхід охорона', width:24, offset:-31},
   {id:'office', x:684, y:416, name:'Відділ продажу', keywords:'відділ продажів офіс', width:62, offset:19},
   {id:'play', x:755, y:416, name:'Дитячий майданчик', keywords:'дитяча площадка гойдалки', width:74, offset:20}
 ]

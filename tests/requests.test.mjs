@@ -19,7 +19,7 @@ test('Only the owner can request a change from an open issue',()=>{
   }
 })
 test('Contact changes only include explicitly allowed fields and require consent',()=>{
-  for (const mod of [{consent:false},{plot:104},{plot:1},{owner:'<b>abc</b>'},{phone:'xyz'}]){
+  for (const mod of [{consent:false},{plot:999},{plot:1},{owner:'<b>abc</b>'},{phone:'xyz'}]){
     assert.throws(()=>applyChange({...contact,...mod},state))
   }
   const result=applyChange({...contact,file:'other',extra:'never'},state)
@@ -29,6 +29,11 @@ test('Contact changes only include explicitly allowed fields and require consent
   assert.equal(changed.rows.length,1)
   assert.equal(changed.rows[0].owner,'Тест')
   assert.deepEqual(applyChange({type:'deleteContact',plot:155},{...state,contacts:changed.rows}).rows,[])
+})
+test('The first map covers plots 1–145, including the western entrance',()=>{
+  const numbers=plan.filter(p=>p.map==='1').map(p=>p.number).sort((a,b)=>a-b)
+  assert.deepEqual(numbers,Array.from({length:145},(_,i)=>i+1))
+  assert.equal(applyChange({...contact,plot:104},state).rows[0].plot,'1:104')
 })
 test('Layer changes preserve unrelated marks and reject contradictory requests',()=>{
   const initial={...state,layers:[{name:'Колядки',plots:['1:71','1:72']}]}

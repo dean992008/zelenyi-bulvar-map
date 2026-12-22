@@ -1,29 +1,31 @@
 import {scenery} from './scenery.js'
 import {landmarks} from './landmarks.js'
 export const projection = new DOMMatrix([.88,.32,-.48,.65,0,0])
-export const isoBounds = [-354,-42,1670,977]
+export const isoBounds = [-500,-42,1816,977]
 // Coordinates follow the old plan. Vertical spacing leaves room for labels.
 const Y = y => y * 1.28
-export const bounds = [-23, -152, 1458, 827]
+export const bounds = [-250, -152, 1685, 827]
 export function draw(svg, plots) {
   let seed = 115
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
-  const roads = `M-35 276L177 58H495 M179 58V394 M265 58V394 M349 58V386
-    M426 58V446H880 M426 275H884 M-30 289H53Q94 289 94 248V142
-    M-40 396H245L403 381H1400 M54 396V462 M105 396V462 M425 446Q445 450 445 493
-    M880 533V166H1020V513 M1138 512V177H1255V511 M1366 508V179H1425
-    M1020 166V-51H1046V131H1159Q1171 131 1171 113V-52H1210V98H1255V177
-    M1046 -51H1057M1090 -51H1171 M1098 -51V130 M1255 381H1427`
+  // Phase 5: two cross streets and two internal links to the east perimeter road.
+  const phase5Roads = `M1055 132H1255 M1094 -96V132 M1094 -51H1255 M1171 -51V132 M1255 -96V177`
+  const roads = `M-115 396L-48 289L177 58H495 M179 58V394 M265 58V394 M349 58V386
+    M426 58V446H880 M426 275H884 M-48 289H53Q94 289 94 248V142
+    M-175 396H245L403 381H1400 M-245 452Q-210 396 -175 396 M-228 430L-150 472L-102 526
+    M-70 396V462 M-2 396V462 M54 396V462 M105 396V462 M425 446Q445 450 445 493
+    M880 533V177 M1020 177V513 M1138 512V177 M1255 177V511 M1366 508V179H1425
+    ${phase5Roads} M1255 381H1427`
   const blocks = [
-    'M-10 210L-10 157L137 11V54Z','M10 277L84 170V238Q84 277 51 277Z',
-    'M104 150L168 84V380H-6V302H58Q104 302 104 260Z',
-    'M-5 412H411V450L376 445L132 503L-5 489Z',
+    'M-170 334L-109 243L137 11V54L-57 284L-89 334Z','M-20 277L84 170V238Q84 277 51 277Z',
+    'M104 150L168 84V380H-89L-40 302H58Q104 302 104 260Z',
+    'M-181 342H-94L-121 380H-181Z',
+    'M-178 412H411V450L376 445L132 503L-113 487L-178 452Z',
     'M439 398H868V431H439Z','M453 458H865V495H453Z',
     'M437 318H818V288H868V366H437Z','M824 185H868V260H824Z',
-    'M438 72H497V262H438Z','M1057 -96H1247V-63H1057Z',
-    'M1057 -64H1089V126H1057Z','M1107 -40H1163V123H1107Z',
-    'M1179 -39H1203V96H1179Z','M1217 -32H1246V17H1217Z',
-    'M1055 136H1239V166H1055Z','M1181 105H1241V135H1181Z'
+    'M438 72H497V262H438Z','M1104 -96H1245V-61H1104Z',
+    'M1055 -96H1084V122H1055Z','M1104 -41H1161V122H1104Z',
+    'M1181 -41H1245V122H1181Z','M1055 142H1245V166H1055Z'
   ]
   for (const [x,w,y] of [[190,64,379],[276,62,376],[360,55,368]]) blocks.push(`M${x} 72h${w}V${y}H${x}Z`)
   for (const [x,w] of [[894,113],[1033,92],[1151,91],[1268,86],[1378,42]]) {
@@ -35,18 +37,16 @@ export function draw(svg, plots) {
   function tree(x,y,r){
     const type=random()<.39?'fir':'tree'
     const color=['#89c34f','#a4cd4b','#63b973','#b8d450'][Math.floor(random()*4)]
-    // Leave the gate and its approach clear of decorative trees.
-    if((y===405 && x===14)||(x<0 && Math.abs(y-396)<18))return
     objects.push({x,y:Y(y),markup:`<use href="#${type}" color="${color}" transform="scale(${r})"/>`})
   }
-  for(const [x,y,w,h] of [[-42,54,88,77],[173,-12,112,42],[470,-29,99,52],[562,120,40,101],[685,205,100,35],[782,62,123,65],[951,64,42,63],[125,557,163,38],[583,558,177,41],[1311,0,44,138],[710,-75,123,36],[1210,580,245,56],[-80,382,49,149],[1502,297,37,237],[377,544,61,35]]){
+  for(const [x,y,w,h] of [[-42,54,88,77],[173,-12,112,42],[470,-29,99,52],[562,120,40,101],[685,205,100,35],[782,62,123,65],[951,64,42,63],[125,557,163,38],[583,558,177,41],[1311,0,44,138],[710,-75,123,36],[1210,580,245,56],[-261,285,55,102],[1502,297,37,237],[377,544,61,35]]){
     for(let i=0;i<65;i++){
       const a=random()*Math.PI*2,d=Math.sqrt(random())
       tree(x+w*d*Math.cos(a),y+h*d*Math.sin(a),.55+random()*1.1)
     }
   }
-  for(let x=14;x<1385;x+=19){
-    if([54,105,179,265,349,426,880,1020,1138,1255,1366].every(v=>Math.abs(v-x)>10))
+  for(let x=-119;x<1385;x+=19){
+    if([-70,-2,54,105,179,265,349,426,880,1020,1138,1255,1366].every(v=>Math.abs(v-x)>10))
       tree(x, x<245?405:x<403?405-(x-245)*.095:390,.42+random()*.31)
   }
   const yards=[]
@@ -78,7 +78,7 @@ export function draw(svg, plots) {
       <use href="#streets" stroke="#85ae72" stroke-width="16" fill="none"/>
       <use href="#streets" stroke="#fff2d9" stroke-width="15" fill="none"/>
       <use href="#streets" stroke="#a1aaa7" stroke-width="10" fill="none"/>
-      <path d="M-40 396H245L403 381H1400 M880 533V166H1020" fill="none" stroke="#fffdf0" stroke-width="1.1" stroke-dasharray="7 6"/>
+      <path d="M-175 396H245L403 381H1400 M880 533V177" fill="none" stroke="#fffdf0" stroke-width="1.1" stroke-dasharray="7 6"/>
     </g>
     ${yards.join('')}
     <g fill="#497654" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="2">
