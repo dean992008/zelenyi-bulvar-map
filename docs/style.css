@@ -91,6 +91,6 @@ aside.editing{width:94%}
 @media print{
 .plot:hover:not(.marked){fill:#24443b}
 .plot:hover:not(.marked) .tag{fill:white;stroke:#84998b}
-.marked .halo{fill:black}
-#switch{top:-13mm}
+.marked .halo{fill:black} .marked:hover .tag{fill:#9c4080}
+#switch{top:-13mm;z-index:5;max-width:170mm}
 }
